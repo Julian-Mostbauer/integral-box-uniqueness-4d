@@ -33,3 +33,9 @@ issues were found. Independently of `tie4.c`, the reviewer found:
 | C7: stale comments in `tie4.c` | Fixed. |
 | C8 | No change (not an error). |
 | C9: tests only at small $n$ | `brute_check.py` now also checks 20 smooth volumes near $10^{12}$ against the full enumeration in `verify/verify.py`. |
+
+## Later correction (not raised by the review)
+
+Theorem 1 originally claimed infinitely many ties in every dimension $k \ge 3$. That is wrong for
+$k = 3$, and the review did not catch it. It was found while formalising the proof in Lean. The
+corrected statement is: a tie in every dimension $k \ge 3$, and infinitely many in every $k \ge 4$.

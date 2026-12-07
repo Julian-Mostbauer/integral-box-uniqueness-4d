@@ -53,7 +53,8 @@ this fact as~\textbf{(S3)}. Smith's search also found no ties in dimensions $k\l
 $n\le10^8$.
 
 \begin{theorem}\label{thm:all}
-For every $k\ge3$ there are infinitely many ties in dimension $k$.
+For every $k\ge3$ there is a tie in dimension $k$, and for every $k\ge4$ there are infinitely
+many.
 \end{theorem}
 
 \begin{theorem}\label{thm:four}
@@ -66,11 +67,17 @@ $\sum_h\prod_{l\ne h}d_l=9\,937\,534\,789$. The same holds for $qW$ with any pri
 No $n<V_4$ is a tie in dimension $4$. So $V_4$ is the smallest tie in dimension~$4$.
 \end{theorem}
 
-Theorems~\ref{thm:all} and~\ref{thm:four} rest on Smith's Lean-verified minimality of the two
-$3$-boxes. Theorem~\ref{thm:four} can also be checked directly by enumerating all $30300$ sorted
-$4$-boxes of $V_4$, which takes a fraction of a second; see the script \texttt{verify/verify.py}.
-Theorem~\ref{thm:smallest} additionally rests on the 3D search (S3) and on an exact search program
-described in Section~\ref{sec:search}.
+Theorems~\ref{thm:all} and~\ref{thm:four} are formally verified in Lean~4
+(Section~\ref{sec:lean}). Theorem~\ref{thm:four} can also be checked directly by enumerating all
+$30300$ sorted $4$-boxes of $V_4$, which takes a fraction of a second; see the script
+\texttt{verify/verify.py}. Theorem~\ref{thm:smallest} rests on the 3D search (S3) and on an exact
+search program described in Section~\ref{sec:search}; the lemmas that justify the search are
+formally verified.
+
+For $k=3$, Theorem~\ref{thm:all} gives only Smith's $W$: the lifting below goes from dimension
+$k-1$ to dimension $k$, and there are no ties in dimension~$2$. (An earlier version of this note
+claimed infinitely many ties also for $k=3$; this was wrong and was found while formalising the
+proof.)
 
 \section{Preliminaries}
 
@@ -139,9 +146,10 @@ $\mu_{k-1}(N/m)\ge\mu_{k-1}(N)+\frac1N>\mu_{k-1}(N)+\frac1q$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:all}]
-Start from Smith's tie $W$ in dimension $3$. Theorem~\ref{thm:lift} with any prime $q>W$ turns a
-tie in dimension $k-1$ into a tie in dimension~$k$, and there are infinitely many such primes.
-Induction on $k$ completes the proof.
+Start from Smith's tie $W$ in dimension $3$. If $N$ is a tie in dimension $k-1$, then
+Theorem~\ref{thm:lift} with any prime $q>N$ makes $qN$ a tie in dimension~$k$. Induction on $k$
+gives a tie in every dimension $k\ge3$. For $k\ge4$, applying this step to a tie $N$ in dimension
+$k-1$ with the infinitely many primes $q>N$ gives infinitely many ties $qN$ in dimension~$k$.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:four}]
@@ -156,8 +164,8 @@ We also use $2^{1/3}>1.2599$, $3^{1/3}>1.4422$ and $4^{1/3}>1.5874$, checked by 
 \item $m\ge4$: $\frac{3\cdot1.5874}{1479}-0.0020555>0.00115>\frac1q$.
 \end{itemize}
 So the minimal $4$-boxes of $qW$ are $\{q\}\cup b$ with $b$ a minimal $3$-box of $W$. These $b$
-are exactly Smith's two boxes. Their minimality is checked in Lean, and that they are the only
-ones follows from the enumeration in \texttt{verify/verify.py}. The half-surface is
+are exactly Smith's two boxes: their minimality and, with an extended version of Smith's finite
+check, the fact that there are no others, are verified in Lean (Section~\ref{sec:lean}). The half-surface is
 $W+q\cdot6644911$, which equals $9\,937\,534\,789$ for $q=1009$.
 \end{proof}
 
@@ -256,9 +264,35 @@ the published program uses the strict condition. This proves Theorem~\ref{thm:sm
 shares an edge between its two minimal boxes. Whether there is a tie in dimension~$4$ whose two
 minimal boxes have no edge in common remains open; any such tie exceeds $V_4$.
 
+\section{Formal verification}\label{sec:lean}
+
+The directory \texttt{lean/} of the repository contains a Lean~4 development (Mathlib, same
+toolchain as Smith's repository) that checks the following, using only the standard axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, with no \texttt{sorry} and
+no \texttt{native\_decide}.
+\begin{itemize}
+\item \texttt{three\_bound}: every sorted $3$-box of $W$ has half-surface at least $6644911$, with
+  equality only for Smith's two boxes. This follows Smith's proof, with a kernel-evaluated finite
+  check extended to the equality cases.
+\item \texttt{isMinimizer\_iff} (Theorem~\ref{thm:four}): in the Formal Conjectures definitions,
+  the minimal $4$-boxes of $V_4$ are exactly the two stated boxes; hence
+  \texttt{not\_minimum\_surface\_box\_unique\_dim4}. The proof is the one above, with the AM--GM
+  step done in integers: $(p+q+r)^3\ge27pqr$ for $p,q,r=yz,zw,wy$.
+\item \texttt{lift}, \texttt{not\_minimum\_surface\_box\_unique\_of\_three\_le} and
+  \texttt{exists\_large\_not\_unique} (Theorems~\ref{thm:lift} and~\ref{thm:all}), via boxes as
+  multisets of edges and a bridge to the Formal Conjectures definitions.
+\item \texttt{exchange} (Lemma~\ref{lem:RT}, for any factor $m\ge2$ of $v_h$ instead of
+  $P^-(v_h)$), \texttt{edge\_eq\_of\_lt\_pow} (Lemma~\ref{lem:big}), \texttt{modEq\_of\_simple}
+  (Lemma~\ref{lem:simple}), \texttt{simple\_edges\_eq} (Lemma~\ref{lem:simplebig}),
+  \texttt{skip\_rule} (Corollary~\ref{cor:skip}, with (S3) as a hypothesis) and
+  \texttt{prime\_pow\_unique}.
+\end{itemize}
+Not formalised are (S3) itself and the search of Section~\ref{sec:search}, which are
+computations.
+
 \section*{Acknowledgements and disclosure}
 
-The arguments, programs and searches in this note were developed with the AI coding agent Claude
+The arguments, programs, searches and the Lean formalisation in this note were developed with the AI coding agent Claude
 Code (Claude Opus 5.5, Anthropic), working under the author's direction. Lemma~\ref{lem:RT} is
 taken from~\cite{RT}. The $3$-dimensional counterexample, its Lean verification and the search
 (S3) are due to Smith~\cite{Smith}. The search program follows the layout of Smith's

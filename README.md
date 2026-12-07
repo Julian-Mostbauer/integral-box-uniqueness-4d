@@ -14,9 +14,10 @@ This repository settles **dimension 4**.
 
 ## Results
 
-**Theorem 1 (every dimension $\ge 3$).** For every $k \ge 3$ there are infinitely many volumes with
-two or more minimal boxes. If $N$ has several minimal $(k-1)$-boxes and $q > N$ is prime, then the
-minimal $k$-boxes of $qN$ are exactly those boxes with an extra edge $q$.
+**Theorem 1 (every dimension $\ge 3$).** For every $k \ge 3$ some volume has two or more minimal
+$k$-boxes, and for every $k \ge 4$ infinitely many volumes do. If $N$ has several minimal
+$(k-1)$-boxes and $q > N$ is prime, then the minimal $k$-boxes of $qN$ are exactly those boxes with
+an extra edge $q$. (In dimension 3 only Smith's $W$ is known.)
 
 **Theorem 2 (an explicit 4D counterexample).** For
 
@@ -40,9 +41,30 @@ The proofs are in [`paper/note.tex`](paper/note.tex).
 
 | Result | Relies on |
 |---|---|
-| Theorem 1 | Proof in the note, plus Smith's Lean-verified minimality of the two 3D boxes |
-| Theorem 2 | Proof in the note (lifting plus AM–GM bounds), plus the same Lean result; independently, a full enumeration of all 30,300 sorted 4-boxes of $V_4$ ([`verify/verify.py`](verify/verify.py), under a second) |
-| Theorem 3 | Pruning lemmas proved in the note, Smith's computer search (no 3D tie other than $W$ below $10^{10}$), and the exact search program [`search/tie4.c`](search/tie4.c) |
+| Theorem 1 | **Formally verified in Lean** ([`lean/`](lean)) |
+| Theorem 2 | **Formally verified in Lean** ([`lean/`](lean)); independently, a full enumeration of all 30,300 sorted 4-boxes of $V_4$ ([`verify/verify.py`](verify/verify.py), under a second) |
+| Theorem 3 | Pruning lemmas (**formally verified in Lean**), Smith's computer search (no 3D tie other than $W$ below $10^{10}$), and the exact search program [`search/tie4.c`](search/tie4.c) |
+
+## Lean formalisation
+
+[`lean/`](lean) is a Lean 4 + Mathlib development with the same toolchain as Smith's repository.
+Every theorem below depends only on the standard axioms `propext`, `Classical.choice` and
+`Quot.sound`: no `sorry`, no `native_decide`.
+
+| Lean theorem | Statement |
+|---|---|
+| `three_bound` ([`Three.lean`](lean/IntegralBox4D/Three.lean)) | Every sorted 3-box of $W$ has half-surface $\ge 6644911$, with equality only for Smith's two boxes. This follows Smith's proof, with the finite kernel check extended to the equality cases. |
+| `isMinimizer_iff` ([`Dim4.lean`](lean/IntegralBox4D/Dim4.lean)) | **Theorem 2**: in the Formal Conjectures definitions, the minimal 4-boxes of $V_4$ are exactly the two boxes above. |
+| `not_minimum_surface_box_unique_dim4` | Uniqueness fails in dimension 4 (the Formal Conjectures statement with $k = 4$). |
+| `lift` ([`Lift.lean`](lean/IntegralBox4D/Lift.lean)) | The lifting theorem. |
+| `not_minimum_surface_box_unique_of_three_le`, `exists_large_not_unique` ([`Bridge.lean`](lean/IntegralBox4D/Bridge.lean)) | **Theorem 1**: uniqueness fails in every dimension $k \ge 3$, and for arbitrarily large volumes in every $k \ge 4$. |
+| `exchange`, `edge_eq_of_lt_pow`, `modEq_of_simple`, `simple_edges_eq`, `skip_rule` ([`Pruning.lean`](lean/IntegralBox4D/Pruning.lean)), `prime_pow_unique` ([`PrimePow.lean`](lean/IntegralBox4D/PrimePow.lean)) | The lemmas behind the search for Theorem 3. `skip_rule` takes Smith's 3D search result as a hypothesis. |
+
+```text
+cd lean
+lake exe cache get
+lake build
+```
 
 ## Reproduce
 
@@ -75,6 +97,13 @@ A second Claude Code agent, started from a fresh context and asked to assume not
 reviewed the proofs and the code and reimplemented the search independently. It confirmed
 Theorems 1 and 2, and confirmed Theorem 3 with minor caveats, which have since been fixed. Its full
 report, programs and logs, and a list of the changes made in response, are in [`review/`](review).
+
+## Correction
+
+An earlier version claimed infinitely many ties in every dimension $k \ge 3$. That is wrong for
+$k = 3$: the lifting goes from dimension $k-1$ to $k$, and dimension 2 has no ties, so in dimension 3
+only Smith's $W$ is known. The error was found while formalising Theorem 1 in Lean. Neither the
+independent review nor the earlier checks had caught it.
 
 ## Open questions
 
