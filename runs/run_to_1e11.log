@@ -1,0 +1,5 @@
+primes<=563: 103, prefixes: 58634
+smooth X=100000000000: visited 677392917 smooth n, computed 47942078, ties 0
+./tie4 smooth 100000000000 3232819590 10000000000  2351,17s user 2,86s system 1464% cpu 2:40,69 total
+
+[exited with code 0]

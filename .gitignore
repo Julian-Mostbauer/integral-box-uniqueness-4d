@@ -1,0 +1,7 @@
+search/tie4
+__pycache__/
+*.aux
+*.log
+!runs/*.log
+*.out
+*.synctex.gz

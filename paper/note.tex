@@ -1,0 +1,280 @@
+\documentclass[11pt]{amsart}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Minimal-surface integral boxes in dimension four]{Integral boxes of minimal surface in
+dimension four: the smallest counterexample to uniqueness}
+\author{Julian Mostbauer}
+\subjclass[2020]{11N25, 11A05, 11Y16}
+\keywords{integral boxes, minimal surface, divisors, computer-assisted proof}
+
+\begin{document}
+
+\begin{abstract}
+Rotg\'e and Tenenbaum asked whether the integral box of volume $n$ and dimension $k$ with minimal
+surface is unique up to the order of its edges. Smith answered this negatively for $k=3$, with
+$n=W=3232819590$. We show that the answer is negative in every dimension $k\ge3$, by a lifting
+construction. In dimension four the volume
+\[
+  V_4=1009\cdot W=3\,261\,914\,966\,310=2\cdot3\cdot5\cdot7^3\cdot11\cdot13^4\cdot1009
+\]
+has exactly two minimal boxes, $1009\times1183\times1617\times1690$ and
+$1009\times1274\times1365\times1859$. A computer-assisted search, made feasible by two pruning
+lemmas, shows that $V_4$ is the smallest volume with this property in dimension four.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+For integers $k\ge2$ and $n\ge1$, a \emph{$k$-box of volume $n$} is a multiset
+$\{d_1,\dots,d_k\}$ of positive integers with $d_1\cdots d_k=n$. Its surface is
+\[
+  \sigma(d)=2\sum_{h=1}^{k}\prod_{l\ne h}d_l=2n\,f(d),\qquad f(d):=\sum_{h=1}^{k}\frac1{d_h}.
+\]
+We write $\mu_k(n)=\min f$ over all $k$-boxes of volume $n$, and call a box attaining it
+\emph{minimal}. We call $n$ a \emph{tie} in dimension $k$ if it has two distinct minimal $k$-boxes.
+
+Rotg\'e and Tenenbaum~\cite{RT} study the average size of the edges of minimal boxes. They note
+that the minimal box is unique for $k=2$, leave the general question open, and report that
+numerically uniqueness holds for $k\in\{3,4,5\}$ and $n\le10^8$. Smith~\cite{Smith} showed that
+$W=3232819590=2\cdot3\cdot5\cdot7^3\cdot11\cdot13^4$ is a tie in dimension~$3$, with minimal boxes
+$(1183,1617,1690)$ and $(1274,1365,1859)$. Their minimality is checked in Lean~4. By computer
+search, $W$ is the smallest tie in dimension~$3$, and the only one below $10^{10}$; we refer to
+this fact as~\textbf{(S3)}. Smith's search also found no ties in dimensions $k\le27$ for
+$n\le10^8$.
+
+\begin{theorem}\label{thm:all}
+For every $k\ge3$ there are infinitely many ties in dimension $k$.
+\end{theorem}
+
+\begin{theorem}\label{thm:four}
+In dimension $4$, $V_4=1009\,W$ is a tie. Its minimal boxes are exactly
+$(1009,1183,1617,1690)$ and $(1009,1274,1365,1859)$, both with half-surface
+$\sum_h\prod_{l\ne h}d_l=9\,937\,534\,789$. The same holds for $qW$ with any prime $q\ge1000$.
+\end{theorem}
+
+\begin{theorem}[computer-assisted, assuming (S3)]\label{thm:smallest}
+No $n<V_4$ is a tie in dimension $4$. So $V_4$ is the smallest tie in dimension~$4$.
+\end{theorem}
+
+Theorems~\ref{thm:all} and~\ref{thm:four} rest on Smith's Lean-verified minimality of the two
+$3$-boxes. Theorem~\ref{thm:four} can also be checked directly by enumerating all $30300$ sorted
+$4$-boxes of $V_4$, which takes a fraction of a second; see the script \texttt{verify/verify.py}.
+Theorem~\ref{thm:smallest} additionally rests on the 3D search (S3) and on an exact search program
+described in Section~\ref{sec:search}.
+
+\section{Preliminaries}
+
+\begin{lemma}[restriction]\label{lem:restr}
+If $d$ is a minimal $k$-box of volume $n$ and $I\subseteq\{1,\dots,k\}$, then $(d_i)_{i\in I}$ is
+a minimal $|I|$-box of volume $\prod_{i\in I}d_i$. In particular, any two edges of a minimal box
+form the unique minimal $2$-box of their product.
+\end{lemma}
+
+\begin{proof}
+Replacing the sub-box by one with smaller $f$ and the same product would lower $f(d)$. For
+$k=2$, the function $t\mapsto t+m/t$ is strictly decreasing on $(0,\sqrt m]$, so the minimal
+$2$-box of $m$ is unique.
+\end{proof}
+
+\begin{lemma}\label{lem:mono}
+If $m\mid n$ and $m\ge2$, then $\mu_k(n)<\mu_k(n/m)$. Moreover $\mu_k(n)\in\frac1n\mathbb Z$.
+\end{lemma}
+
+\begin{proof}
+If $(b_1,\dots,b_k)$ is minimal for $n/m$, then $(mb_1,b_2,\dots,b_k)$ has volume $n$ and a
+smaller $f$. The second claim holds because $f(d)=\big(\sum_h\prod_{l\ne h}d_l\big)/n$.
+\end{proof}
+
+\begin{lemma}[Rotg\'e--Tenenbaum {\cite[Lemma 2.1]{RT}}]\label{lem:RT}
+Let $v_1\le\dots\le v_k$ be a minimal box and $1\le j<h\le k$. Then $v_jP^-(v_h)\ge v_h$, where
+$P^-$ denotes the smallest prime factor, with the convention $P^-(1)=+\infty$.
+\end{lemma}
+
+\begin{proof}
+Write $q=P^-(v_h)$. Moving the factor $q$ from $v_h$ to $v_j$ changes $f$ by
+$(q-1)(v_jq-v_h)/(v_jv_hq)$, which would be negative if $v_jq<v_h$.
+\end{proof}
+
+\begin{lemma}[simple primes]\label{lem:simple}
+Let $p$ be a prime with $p\,\|\,n$, and let $d\ne d'$ be $k$-boxes of volume $n$ with
+$f(d)=f(d')$. If the edges divisible by $p$ are $pm$ in $d$ and $pm'$ in $d'$, then
+$p\mid m-m'$.
+\end{lemma}
+
+\begin{proof}
+We have $\frac{m'-m}{p\,mm'}=\frac1{pm}-\frac1{pm'}$, which is a difference of sums of reciprocals
+of the other edges. The other edges are prime to $p$, and so is $mm'$.
+\end{proof}
+
+\section{Lifting}
+
+\begin{theorem}\label{thm:lift}
+Let $k\ge3$, let $N\ge1$, and let $q$ be a prime with $q\nmid N$. Suppose that
+\begin{equation}\label{eq:star}
+  \frac1{qm}+\mu_{k-1}(N/m)>\frac1q+\mu_{k-1}(N)\qquad\text{for every }m\mid N,\ m\ge2.
+\end{equation}
+Then the minimal $k$-boxes of $qN$ are exactly the boxes $\{q\}\cup b$ with $b$ a minimal
+$(k-1)$-box of $N$. Condition~\eqref{eq:star} holds for every prime $q>N$.
+\end{theorem}
+
+\begin{proof}
+Since $v_q(qN)=1$, every $k$-box of $qN$ has exactly one edge divisible by $q$. That edge is
+$qm$ with $m\mid N$, and the remaining edges form a $(k-1)$-box $b$ of $N/m$. If $m=1$, then
+$f=\frac1q+f(b)\ge\frac1q+\mu_{k-1}(N)$, with equality exactly when $b$ is minimal. If $m\ge2$,
+then $f\ge\frac1{qm}+\mu_{k-1}(N/m)$, which is larger by~\eqref{eq:star}.
+
+Now let $q>N$. By Lemma~\ref{lem:mono}, both $\mu_{k-1}(N/m)$ and $\mu_{k-1}(N)$ lie in
+$\frac1N\mathbb Z$, and the first is larger. Hence
+$\mu_{k-1}(N/m)\ge\mu_{k-1}(N)+\frac1N>\mu_{k-1}(N)+\frac1q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:all}]
+Start from Smith's tie $W$ in dimension $3$. Theorem~\ref{thm:lift} with any prime $q>W$ turns a
+tie in dimension $k-1$ into a tie in dimension~$k$, and there are infinitely many such primes.
+Induction on $k$ completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:four}]
+Write $c=W^{1/3}$ and $\mu=\mu_3(W)=6644911/W$. We check~\eqref{eq:star} for $N=W$, $k=4$ and every
+prime $q\ge1000$; such $q$ do not divide $W$. By the AM--GM inequality,
+$\mu_3(W/m)\ge3m^{1/3}/c$, so it suffices to show $3m^{1/3}/c-\mu>(1-\frac1m)\frac1q$ for $m\ge2$.
+We use $1479^3=3\,235\,225\,239>W$, so $c<1479$, and $0.0020555\,W>6644911$, so $\mu<0.0020555$.
+We also use $2^{1/3}>1.2599$, $3^{1/3}>1.4422$ and $4^{1/3}>1.5874$, checked by cubing.
+\begin{itemize}
+\item $m=2$: $\frac{3\cdot1.2599}{1479}-0.0020555>0.0025555-0.0020555=0.0005\ge\frac1{2q}$.
+\item $m=3$: $\frac{3\cdot1.4422}{1479}-0.0020555>0.00086>\frac{2}{3q}$.
+\item $m\ge4$: $\frac{3\cdot1.5874}{1479}-0.0020555>0.00115>\frac1q$.
+\end{itemize}
+So the minimal $4$-boxes of $qW$ are $\{q\}\cup b$ with $b$ a minimal $3$-box of $W$. These $b$
+are exactly Smith's two boxes. Their minimality is checked in Lean, and that they are the only
+ones follows from the enumeration in \texttt{verify/verify.py}. The half-surface is
+$W+q\cdot6644911$, which equals $9\,937\,534\,789$ for $q=1009$.
+\end{proof}
+
+\begin{remark}
+The bound $q\ge1000$ comes only from AM--GM. A direct computation of the minimal $4$-boxes of
+$eW$ for every $e\le1009$ shows that $e=1009$ is the smallest multiplier giving a tie.
+\end{remark}
+
+\section{Pruning lemmas}
+
+\begin{lemma}\label{lem:big}
+Let $P$ be a prime with $P\mid n$ and $P^4>n$. In every minimal $4$-box of $n$, every edge divisible by $P$ equals
+$P$.
+\end{lemma}
+
+\begin{proof}
+Let $v_1\le\dots\le v_4$ be minimal, and suppose $v_h=Pm$ with $m\ge2$. If $h=1$, then
+$v_1\ge2P>n^{1/4}$, which contradicts $v_1^4\le n$. Otherwise Lemma~\ref{lem:RT} gives
+$v_1\ge Pm/P^-(Pm)\ge P>n^{1/4}$, because $P^-(Pm)\le m$.
+\end{proof}
+
+\begin{lemma}\label{lem:simplebig}
+Let $P\,\|\,n$ with $P^5\ge n$. Then any two minimal $4$-boxes of $n$ share the edge divisible
+by~$P$.
+\end{lemma}
+
+\begin{proof}
+Suppose the $P$-edges are $Pm\ne Pm'$. By Lemma~\ref{lem:simple}, $P\mid m-m'$, so one of them,
+say $Pm'$ in the box $b_1\le\dots\le b_4$, has $m'\ge P+1$. If $Pm'=b_1$, then $b_1>P^2$.
+Otherwise Lemma~\ref{lem:RT} gives $b_1\ge Pm'/P^-(Pm')$. This is at least $m'>P$ if
+$P^-(Pm')=P$, and at least $P$ if $P^-(Pm')<P$, because then $P^-(Pm')\le m'$. In every case
+$n\ge b_1^3b_4\ge P^3\cdot P(P+1)>P^5$, a contradiction.
+\end{proof}
+
+\begin{corollary}[skip rule]\label{cor:skip}
+Assume (S3). Suppose $W\nmid n$ and some prime $P\mid n$ has $n/P<10^{10}$ and satisfies
+either $P^4>n$, or both $P\,\|\,n$ and $P^5\ge n$. Then $n$ is not a tie in dimension~$4$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:big} or~\ref{lem:simplebig}, two minimal boxes would share an edge $e$
+divisible by $P$. By Lemma~\ref{lem:restr}, removing $e$ leaves two distinct minimal $3$-boxes of
+$n/e\le n/P<10^{10}$. By (S3), $n/e=W$, which contradicts $W\nmid n$.
+\end{proof}
+
+Prime powers are never ties: if $n=p^a$, then any minimal box has all exponents in
+$\{\lfloor a/k\rfloor,\lceil a/k\rceil\}$, since moving one factor $p$ from an edge to a smaller
+one with exponent at least two lower strictly decreases~$f$.
+
+\section{The search}\label{sec:search}
+
+\emph{Exact minimisation.} For a $4$-box $a\le b\le c\le d$ of volume $n$, the half-surface is
+$n/a+n/b+ab(c+d)$. Every minimal box is reached from its two smallest edges $(a,b)$, with
+$a^4\le n$, $a\le b$ and $ab^3\le n$. By Lemma~\ref{lem:restr}, $(c,d)$ is then the minimal
+$2$-box of $n/(ab)$: $c$ is the largest divisor of $n/(ab)$ not exceeding $\sqrt{n/(ab)}$. Every
+other pair $(a,b)$ also gives a genuine box. So the minimum over this enumeration is $\mu_4(n)$,
+and every minimal box occurs in it.
+
+The program records every distinct sorted box that attains the minimum. It cuts off the loops
+using the AM--GM bounds $n/a+3a^{1/3}n^{2/3}$ (for fixed $a$) and $n/a+n/b+2\sqrt{abn}$ (for fixed
+$a,b$). Both loops run downwards, and the bounds are non-increasing in $a$ on $a\le n^{1/4}$ and
+in $b$ on $b\le(n/a)^{1/3}$ (the derivatives are $-n/a^2+a^{-2/3}n^{2/3}$ and
+$-n/b^2+\sqrt{an/b}$), so once a bound exceeds the minimum it does so for all remaining
+$a$, respectively $b$. The cut-offs are applied
+only when they exceed the current minimum by a relative margin of $10^{-12}$. The program agrees
+with brute-force enumeration on every $n\le3000$ (this also covers the volumes $n<16$, which
+the search program does not visit), on $453$ further test volumes including $150$ highly
+composite ones, and on smooth volumes near $10^{12}$.
+
+\emph{Range reduction.} Let $X=V_4$. If $n\le X$ has a prime factor $P>n^{1/4}$, then
+$n/P<n^{3/4}<10^{10}$, so Corollary~\ref{cor:skip} applies whenever $W\nmid n$. Multiples of $W$ are never skipped:
+they are smooth enough to be enumerated and are minimised exactly. It therefore suffices to enumerate the
+$\lfloor X^{1/4}\rfloor$-smooth numbers $n\le X$ (the program uses the slightly larger bound
+$\lfloor X^{1/4}\rfloor+1$) by depth-first search over their factorisations,
+discard prime powers and the $n$ covered by Corollary~\ref{cor:skip}, and minimise exactly over
+the rest.
+
+\begin{table}[h]
+\begin{tabular}{lrrr}
+\toprule
+range of $n$ & smooth $n\le$ upper end visited & $n$ minimised exactly & ties\\
+\midrule
+$[16,10^{11}]$ & 677\,392\,917 & 47\,942\,078 & 0\\
+$[10^{11},6\cdot10^{11}]$ & 3\,973\,627\,804 & 203\,382\,370 & 0\\
+$[6\cdot10^{11},1.6\cdot10^{12}]$ & 10\,468\,088\,751 & 385\,256\,124 & 0\\
+$[1.6\cdot10^{12},V_4]$ & 20\,823\,412\,792 & 626\,628\,697 & 1\\
+\bottomrule
+\end{tabular}
+\caption{The search up to $V_4$. The total running time was about one hour on 16 threads. The
+only tie found is $V_4$ itself.}
+\end{table}
+
+The logged runs used the non-strict condition $n/P\le10^{10}$. The only $n\le V_4$ that this
+boundary affects is $n=317\cdot10^{10}$, which has the unique minimal box $(1250,1250,1280,1585)$;
+the published program uses the strict condition. This proves Theorem~\ref{thm:smallest}. In particular, every tie in dimension $4$ up to $V_4$
+shares an edge between its two minimal boxes. Whether there is a tie in dimension~$4$ whose two
+minimal boxes have no edge in common remains open; any such tie exceeds $V_4$.
+
+\section*{Acknowledgements and disclosure}
+
+The arguments, programs and searches in this note were developed with the AI coding agent Claude
+Code (Claude Opus 5.5, Anthropic), working under the author's direction. Lemma~\ref{lem:RT} is
+taken from~\cite{RT}. The $3$-dimensional counterexample, its Lean verification and the search
+(S3) are due to Smith~\cite{Smith}. The search program follows the layout of Smith's
+\texttt{tie3\_seg.c}. A second, independently started Claude Code agent reviewed the proofs and
+programs adversarially and reimplemented the search; its report and the resulting corrections are
+in the directory \texttt{review/} of the repository.
+
+\begin{thebibliography}{9}
+
+\bibitem{RT}
+J.~Rotg\'e and G.~Tenenbaum, \emph{On integral boxes of minimal surface}, arXiv:2602.02349, 2026.
+
+\bibitem{Smith}
+R.~Smith, \emph{A counterexample to uniqueness of integral boxes of minimal surface}, repository
+\url{https://github.com/robertbsmith/integral-box-uniqueness}.
+
+\end{thebibliography}
+
+\end{document}

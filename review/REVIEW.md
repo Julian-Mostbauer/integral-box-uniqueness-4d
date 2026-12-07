@@ -1,0 +1,262 @@
+# Referee report: `integral-box-uniqueness-4d`
+
+Reviewed: `/home/julian/Projects/Math/integral_boxes/integral-box-uniqueness-4d/` (README.md,
+paper/note.tex + note.pdf, verify/verify.py, search/tie4.c, search/brute_check.py, runs/*.log).
+Nothing in the repository was modified. All referee code and logs are in
+`/home/julian/Projects/Math/integral_boxes/review/`.
+
+Fact (S3) (Smith: W is the only 3D tie with n <= 1e10) was taken as given, as instructed.
+
+## Verdicts
+
+| Claim | Verdict |
+|---|---|
+| Thm 1 (ties in every dimension k >= 3, lifting by a prime q > N) | **Confirmed.** Proof checked line by line; no gap. |
+| Thm 2 (V4 = 1009 W has exactly the two stated minimal 4-boxes, half-surface 9937534789; same for every prime q >= 1000) | **Confirmed.** Proof checked; every decimal inequality re-checked in exact rational arithmetic; V4 and several other lifts re-verified by an independent full enumeration. |
+| Thm 3 (no n < V4 is a 4D tie, assuming S3) | **Confirmed with caveats.** The pruning lemmas, the corollary and the range reduction are correct, and tie4.c implements them faithfully; all independent cross-checks agree. The caveats are minor presentation/boundary points (n < 16 not covered by the stated search, the S3 boundary n/P = 1e10, a misleading "visited" column). None of them changes the result. Independently confirmed: no tie for n <= 1e9 by unpruned brute force; for n <= 1e10 by my own pruned search with full enumeration; the set of n solved by tie4 up to V4 matches my implementation exactly (counts). Not re-done: the exact solving of the ~1.26e9 non-skipped n in (1e10, V4], which rests on tie4's min4 (verified against full enumeration on ~331,000 volumes, no mismatch). |
+
+No fatal or significant errors were found.
+
+## Problems found, by severity
+
+### Fatal
+None.
+
+### Significant
+None.
+
+### Minor
+
+M1 and M2 are small gaps in the written argument. Both are closed above and neither changes any
+result. M3 and M4 are presentation issues, not errors.
+
+**M1. The search does not cover n < 16, but Theorem 3 claims all n < V4.**
+`search/tie4.c` line 141 (`if (nf < 2 || n < 16 || n < SX0) return;`), and the table in
+`paper/note.tex` (Section "The search"), whose first row is `[16, 10^11]`. The note never says why
+n < 16 can be ignored. It is trivially true (the only composite non-prime-power n < 16 are
+6, 10, 12, 14, 15, each with a unique minimal 4-box), and the referee's unpruned brute force over all
+n <= 1e9 confirms it, but as written the proof of Theorem 3 has a (trivial) hole.
+*Fix:* add one sentence ("for n < 16 the minimal box is checked to be unique by hand / by
+`brute_check.py`"), or start the search at n = 1.
+
+**M2. Boundary of (S3): "<= 1e10" vs Smith's half-open run.** Smith's `tie3_seg.c` scans `[N0, N1)`
+(line 58-65: `x < hi`, `hi <= N1`), and his README command is `./tie3_seg 1 10000000000`, which
+covers n < 1e10, not n = 1e10. The corollary and `tie4.c` (line 145, `n / P > SB3` with SB3 = 1e10)
+use n/P <= 1e10 inclusively. This boundary is actually used: n = 317 * 10^10 = 3.17e12 <= V4 has the
+simple prime P = 317 with P^5 = 3.2011e12 >= n and n/P = 10^10 exactly, and it is skipped only
+because of the boundary point. No harm results: 10^10 = 2^10 5^10 is not a 3D tie (referee: unique
+minimal 3-box (2000, 2000, 2500); also it has only two distinct primes, so Smith's Lean
+`ThreePrimes` result excludes it), and n = 3.17e12 itself has a unique minimal 4-box
+(1250, 1250, 1280, 1585) by the referee's full enumeration. Since S3 is to be taken as given
+this is formally a non-issue, but the citation should match what was computed.
+*Fix:* either state (S3) for n < 1e10 and use `n/P < 1e10` (and run with SB3 = 9999999999), or add
+the one-line remark that 1e10 is not a 3D tie.
+
+**M3. The "smooth n visited" column of the table is cumulative, not per range.**
+`tie4.c` line 140 increments `s_visit` for every generated n, before the test `n < SX0`, so for
+a chunk `[X0, X]` it counts all pm-smooth n in [2, X] (pm = floor(X^{1/4}) + 1), including n < X0,
+n < 16 and prime powers. The table in note.tex presents the numbers as "smooth n visited" per
+"range of n", e.g. 3,973,627,804 for `[1e11, 6e11]`. The referee's independent DFS gives the
+following (the "n minimised exactly" column is per range and matches exactly):
+
+| row in table | table "visited" | pm-smooth n <= X (from 2) | pm-smooth n actually in the range |
+|---|---|---|---|
+| [16, 1e11] | 677,392,917 | 677,392,917 | 677,392,917 (incl. n < 16) |
+| [1e11, 6e11] | 3,973,627,804 | 3,973,627,804 | 2,743,158,030 |
+| [6e11, 1.6e12] | 10,468,088,751 | 10,468,088,751 | 5,002,367,435 |
+| [1.6e12, V4] | 20,823,412,792 | 20,823,412,792 | 7,889,746,162 |
+
+So the column is the cumulative count of all pm-smooth n <= X (including prime powers and n below
+the range). The numbers themselves are right for what the code counts; only the label is wrong.
+*Fix:* relabel the column ("pm-smooth n <= X generated by the DFS") or count only n >= X0.
+
+**M4. The smoothness bound in code differs from the note.** The note says the DFS enumerates the
+floor(X^{1/4})-smooth numbers; tie4.c line 180 sieves primes up to `iroot(SX,4) + 1` (the logs show
+"primes<=563", "primes<=881", "primes<=1125", "primes<=1344"; 563 and 881 are primes larger than
+floor(X^{1/4}) = 562 and 880). This only enlarges the enumerated set, so it is harmless for
+correctness, but it changes the counts in the table. *Fix:* mention it, or use `iroot(SX,4)`.
+
+### Cosmetic / presentation
+
+**C1. Letter clash k.** Theorem 2 (note.tex, "The same holds for $kW$ with any prime $k\ge1000$")
+uses k for the prime multiplier although k is the dimension. README uses q. *Fix:* use q.
+
+**C2. Letter clash m.** In Lemma 2 (mono) the proof writes $f(d)=(\sum_h\prod_{m\ne h}d_m)/n$
+while m is the divisor in the statement; also in the introduction's surface formula.
+*Fix:* use another index letter.
+
+**C3. P^-(1).** Lemma 3 (RT) is stated for all 1 <= j < h <= k but P^-(v_h) is undefined if
+v_h = 1. RT use the convention P^-(1) = +infinity; the note should copy it (all uses in the note have
+v_h >= P >= 2, so nothing breaks).
+
+**C4. Lemma "big" says "P | n" without "prime".** The proof works for any integer P >= 2 (it only
+uses P^-(Pm) <= m), but the corollary needs a prime, so say "prime P".
+
+**C5. Corollary (skip rule) wording is ambiguous.** "some prime P | n has n/P <= 1e10 and satisfies
+P^4 > n, or P || n and P^5 >= n" can be parsed with n/P <= 1e10 attached to the first alternative
+only. The proof (and the code) needs it in both. *Fix:* "has n/P <= 1e10 and satisfies either
+P^4 > n, or P || n and P^5 >= n".
+
+**C6. Monotonicity of the AM-GM cut-offs not spelled out.** Section "The search" says the bounds
+"are monotone in the directions in which the loops run". This is true, but only because both loops
+run downwards and only on the ranges a <= n^{1/4}, b <= (n/a)^{1/3}:
+d/da (n/a + 3 a^{1/3} n^{2/3}) <= 0 iff a <= n^{1/4}, and d/db (n/b + 2 sqrt(abn)) <= 0 iff
+b^3 <= n/a. One line making this explicit would help a reader.
+
+**C7. Stale comments in tie4.c.** Line 130 refers to "notes / proof.md" (not in the repository);
+line 268 refers to "Prop. 5.4" (the prime-power statement is an unnumbered paragraph in note.tex).
+
+**C8. Minor wording in Theorem 2's proof.** "Their minimality is checked in Lean, and that they are
+the only ones follows from the enumeration in verify/verify.py": Smith's note says his Lean proof
+also checks that equality holds only for the two boxes; either source suffices. Not an error.
+
+**C9. brute_check.py tests only small n** (300 random n < 2e5 and 150 smooth n <= 3e7), far below the
+search range (up to 3.26e12), so it is weak evidence for the floating-point pruning at the sizes
+actually used. The referee's comparisons below (n up to 5e16) close this gap; the repository could
+add a test at the scale of V4.
+
+## Line-by-line check of the mathematics (paper/note.tex)
+
+- **Lemma restr.** Correct. 2D uniqueness: t + m/t strictly decreasing on (0, sqrt m].
+- **Lemma mono.** Correct: (m b_1, b_2, ...) has smaller f; f(d) = (sum of (k-1)-products)/n.
+- **Lemma RT.** Matches Lemma 2.1 / (2.1) of Rotgé-Tenenbaum (checked in the local copy, lines
+  313-325). The change in f is (q-1)(v_j q - v_h)/(v_j v_h q), recomputed.
+- **Lemma simple.** Correct. Exactly one edge of each box is divisible by p (p || n);
+  1/(pm) - 1/(pm') = (m'-m)/(p m m') equals a difference of sums of reciprocals of integers prime to
+  p, so its denominator is prime to p, hence p | m'-m.
+- **Theorem lift.** Correct. Every k-box of qN has exactly one q-edge qm with m | N; the m = 1 case
+  gives 1/q + f(b) with equality iff b minimal; m >= 2 is strictly worse under (*). For q > N:
+  mu(N/m), mu(N) in (1/N)Z and mu(N/m) > mu(N), so mu(N/m) >= mu(N) + 1/N > mu(N) + 1/q.
+- **Theorem 1.** Correct induction (start: W in dimension 3; infinitely many primes q > N).
+- **Theorem 2.** AM-GM: mu_3(W/m) >= 3 (m/W)^{1/3} = 3 m^{1/3}/c. Required: 3 m^{1/3}/c - mu >
+  (1 - 1/m)/q. Exact checks (Python `fractions`, `review/thm2_check.py`):
+  both boxes have pairwise-product sum 6644911 and product W; 1479^3 = 3235225239 > W (and
+  1478^3 < W); 0.0020555 W = 6645060.67 > 6644911; 1.2599^3 = 1.99990 < 2, 1.4422^3 = 2.99969 < 3,
+  1.5874^3 = 3.99999 < 4; 3(1.2599)/1479 = 0.00255558 > 0.0025555; m = 3: 0.00086985 > 0.00086 >
+  2/3000; m >= 4: 0.00116438 > 0.00115 > 1/1000. Half-surface W + 1009*6644911 = 9937534789.
+  All correct. The case m >= 4 correctly uses m^{1/3} >= 4^{1/3} and (1 - 1/m)/q < 1/q.
+- **Lemma big.** Correct. If v_1 = Pm with m >= 2 then v_1 >= 2P > n^{1/4}; otherwise
+  RT gives v_1 >= Pm / P^-(Pm) >= P > n^{1/4} since P^-(Pm) <= P^-(m) <= m. Contradiction with
+  v_1^4 <= n.
+- **Lemma simplebig.** Correct. |m - m'| is a nonzero multiple of P, so max(m, m') >= P + 1. With
+  b_1 the smallest edge of the box containing Pm': if Pm' = b_1 then b_1 >= P(P+1) > P^2; otherwise
+  RT gives b_1 >= Pm'/P^-(Pm'), which is >= m' > P if P^-(Pm') = P, and >= P if P^-(Pm') < P (then
+  P^-(Pm') = P^-(m') <= m'). So n >= b_1^3 b_4 >= P^3 * P(P+1) > P^5. Contradiction.
+- **Corollary skip.** Correct. Lemma big: every edge divisible by P equals P, so both boxes contain
+  P; removing one copy leaves two distinct multisets. Lemma simplebig: the P-edge e is common.
+  Restriction: two distinct minimal 3-boxes of n/e, with n/e <= n/P <= 1e10. (S3): n/e = W, so
+  W | n. Contradiction. (The S3 boundary is discussed in M2.)
+- **Prime powers.** Correct: moving one factor p from p^x to p^y with x >= y + 2 changes f by
+  (p-1)(p^{-x} - p^{-(y+1)}) < 0, so exponents differ by at most one; this fixes the multiset.
+- **Range reduction.** Correct. For n <= X = V4, a prime P > floor(X^{1/4}) satisfies
+  P^4 > X >= n, and n/P < n^{3/4} <= X^{3/4} ~ 2.43e9 < 1e10, so the corollary applies when W ∤ n.
+  Multiples of W up to V4 are eW with e <= 1009 < 1343, all 1343-smooth, so none is lost.
+  The chunks [16,1e11], [1e11,6e11], [6e11,1.6e12], [1.6e12,V4] are contiguous (both ends
+  inclusive in the code: `n < SX0` is skipped, n <= SX is visited), and each chunk uses the
+  smoothness bound of its own upper end, which is sufficient.
+
+## Review of search/tie4.c
+
+(I wrote my own programs, `exact4.c` and `smooth4.c`, before reading tie4.c.)
+
+- **(a) DFS completeness / uniqueness.** Prefixes are p^{e1} (largest prime) and p^{e1} q^{e2}
+  (q the second-largest prime, all q < p); `dfs` then multiplies by strictly smaller primes in
+  increasing order, breaking when n*p > X. This generates every pm-smooth n in [2, X] with at least
+  two prime factors exactly once (by its prime factorisation in decreasing order), and every prime
+  power exactly once as a prefix. Confirmed by counts (below).
+- **(b) Skip condition.** `visit()` (lines 139-150) skips n with fewer than 2 distinct primes,
+  n < 16, n < X0, and, when `n % W != 0`, n having a prime P with `n/P <= B3` and (`P^4 > n` or
+  (`e == 1` and `P^5 >= n`)). This is exactly the corollary (P | n, so n/P is exact; u128 avoids
+  overflow). The W | n exception is implemented.
+- **(c) Restriction to smooth n.** Correct for X = V4 (see range reduction).
+- **(d) min4 exactness.**
+  - Enumeration: every sorted box (a,b,c,d) is reached at its (a,b) with a <= floor(n^{1/4}),
+    a <= b <= floor((n/a)^{1/3}), b | n/a, and (c,d) is the unique 2D optimum of n/(ab) (largest
+    divisor <= isqrt(m): `upto` then decrement until it divides m; terminates at divs[0] = 1).
+    Pairs (a,b) that are not the two smallest edges still produce genuine boxes; boxes are sorted
+    before comparison and deduplicated with memcmp, so a box reached twice is counted once.
+  - v = n/a + n/b + ab(c+d) is the half-surface, computed in u128.
+  - Cut-offs: a and b loops run downwards; the AM-GM bounds are valid lower bounds and increase as
+    a (resp. b) decreases on the ranges used, so `break` is sound in exact arithmetic. With long
+    double (64-bit mantissa) and n <= 3.3e12, the bounds are computed to relative error ~1e-18;
+    a break needs computed bound > best*(1 + 1e-12), so the true bound strictly exceeds best and
+    no box with value <= best (in particular no tying box) is cut. Even with plain double (53-bit)
+    the margin would be ample.
+  - iroot/isqrt: float seed followed by exact u128 / u64 correction loops in both directions;
+    correct for all n < 2^64 relevant here, no overflow ((r+1)^2 with r ~ 2e6).
+  - MAXT = 16: if more than 16 distinct minimal boxes existed, nt would be capped at 16, still > 1,
+    so ties are still detected; only the printed list would be truncated. Never triggered.
+  - Divisor buffers: 200000 / 40000 entries vs at most 6720 divisors for n <= 3.3e12. Fine.
+- `mult` mode iterates e in [E0, E1), so `mult W 1 1010` covers e = 1..1009, as claimed.
+
+No bug found in tie4.c.
+
+## verify/verify.py
+
+`boxes(n, k, lo, D)` iterates over all divisors x of the original volume with x >= lo, x | n,
+breaks at x^k > n (D sorted), and recurses on n/x with lower bound x; k = 1 yields n if n >= lo.
+This enumerates every sorted k-tuple exactly once. Half-surface sum(n // x) is exact. Correct.
+Its counts agree with mine: 2028 sorted 3-boxes of W, 30300 sorted 4-boxes of V4.
+
+## What the referee verified independently, and how
+
+All programs in `/home/julian/Projects/Math/integral_boxes/review/`.
+
+1. **`exact4.c`** (written before reading tie4.c): full enumeration of every sorted 4-box
+   a <= b <= c <= d of n via divisor lists (no 2D shortcut, no AM-GM pruning, no lemmas), u128
+   arithmetic, factorisations self-checked. `range` mode uses its own segmented sieve.
+   - `./exact4 range 1 100000000`: 1e8 values, **0 ties** (23 s). Log `brute_1e8.log`.
+   - `./exact4 range 100000001 1000000000`: 9e8 values, **0 ties** (5 min 51 s, 16 threads).
+     Log `brute_1e8_1e9.log`. So, with no lemma and no S3, there is no 4D tie n <= 1e9.
+   - V4: 30300 sorted boxes, minimum 9937534789, attained exactly by (1009,1183,1617,1690) and
+     (1009,1274,1365,1859).
+   - e*W for e = 1..1010 (`mults.log`): the only tie is e = 1009. (e.g. 997W has the unique minimal
+     box (1155,1183,1183,1994); 1000W has (1274,1352,1365,1375).)
+   - Lifts qW for q = 1013, 1019, 1021, 7919, 10007, 104729, 1299709, 15485863: each a tie with
+     exactly the two lifted boxes, as Theorem 2 predicts.
+   - n = 3.17e12 (the S3-boundary case of M2): unique minimal box.
+2. **Python** (`thm2_check.py` and inline): exact rational check of every inequality in the proof of
+   Theorem 2; independent enumeration of the 2028 sorted 3-boxes of W (minimum 6644911, exactly the
+   two boxes); 1e10 is not a 3D tie.
+3. **min4 vs full enumeration.** A harness (`repo_build/harness.c`, `#include`s an unmodified copy of
+   tie4.c) runs tie4's `factor`/`gen_divs`/`min4`. Compared minimum, number of minimal boxes and the
+   boxes themselves with `exact4`:
+   - all n in [16, 300000] and e*W for e <= 1010: 300995 volumes, **0 mismatches**;
+   - 20000 random n in [1e11, 1e12] and 10000 random products of primes <= 43 in (1e10, 4e12]
+     (`sample_n.txt`): **0 mismatches**, no ties;
+   - 300 random 23-smooth n <= 1e14 plus 7 lifted ties qW up to 5e16: **0 mismatches**, all 7 ties
+     found with both boxes.
+4. **`smooth4.c`** (written before reading tie4.c): my own DFS over B-smooth numbers (increasing
+   prime order, OpenMP tasks), my own reading of the skip rule, and exact solving by full
+   enumeration (not min4).
+   - With the code's smoothness bounds (563, 881, 1125, 1344) and counting only (no solving),
+     `smooth4_count` reproduces, for each of the four chunks, **exactly** the repository's number of
+     n "minimised exactly": 47,942,078 / 203,382,370 / 385,256,124 / 626,628,697 (logs
+     `count_1e11.log`, `count_chunk{1,2,3}.log`), and the "visited" numbers up to the extra n = 1.
+     This shows that tie4's DFS and skip rule select exactly the same set of n as an independent
+     implementation, over the whole range up to V4.
+   - Full solve (every non-skipped n solved by full enumeration) for X = 1e10, B = 317:
+     77,417,915 smooth n, 5,972,965 solved exactly, **0 ties** (3 min, `smooth4_1e10.log`); the
+     repository program on the same input: visited 77,417,914, computed 5,972,965, 0 ties
+     (`repo_build/tie4_1e10.log`). A full-solve run to 1e11 was started but stopped after 21 min
+     (full enumeration is much slower than min4), so the exact minimisation of the 1e10..V4 range rests
+     on tie4's min4, which agreed with full enumeration on every one of the ~331,000 volumes compared
+     in item 3.
+5. **Re-running the repository's own program** (unmodified copy compiled in `repo_build/`):
+   `./tie4 smooth 100000000000 3232819590 10000000000` reproduces `runs/run_to_1e11.log` exactly
+   (visited 677392917, computed 47942078, ties 0; 1 min 35 s). `./tie4 mult 3232819590 1 1010`
+   prints only e = 1009, as claimed.
+
+## Not checked
+
+- Smith's (S3) and Lean proof (out of scope, taken as given; only the boundary point 1e10 was looked
+  at).
+- The exact solving of the non-skipped n above 1e10 was not redone independently (my
+  full-enumeration solver is far slower than min4; a run to 1e11 was stopped after 21 min). The
+  repository program itself was re-run to 1e11 (reproduces the log); the three chunks above 1e11
+  were not re-solved (about 55 min), but the set of n they solve was reproduced exactly by my
+  count-only DFS, and min4 was checked by reading and on ~331,000 volumes up to 5e16.
+- No empirical test of the pruning lemmas themselves is meaningful (4D ties are too rare); they
+  rest on the line-by-line proof check above.
+- The PDF was not re-compiled (no LaTeX on this machine). Its extracted text matches note.tex on the
+  spot-checked numbers, and it is 2 s newer than note.tex.
